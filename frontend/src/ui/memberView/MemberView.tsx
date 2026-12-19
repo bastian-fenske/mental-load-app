@@ -1,0 +1,60 @@
+import { formatCount, memberColor } from "../../domain/labels";
+import { collectAreas } from "../../domain/tree";
+import {ownersOf} from "../../domain/ownership";
+import {Member} from "../../domain/member";
+import {namesOf, Project} from "../../domain/project";
+
+type Entry = ReturnType<typeof collectAreas>[number];
+
+/** Read-only list of everything one person carries. */
+export function MemberView({ project, member }: { project: Project; member: Member }) {
+  const entries = collectAreas(project.children);
+  const owned = entries.filter(e => ownersOf(e.area).includes(member.id));
+  const incoming = entries.filter(e => e.area.ownership?.handoverTo?.includes(member.id) && !ownersOf(e.area).includes(member.id));
+  const total = owned.reduce((sum, e) => sum + e.area.weight / ownersOf(e.area).length, 0);
+
+  return (
+    <main className="member-view">
+      <h2><span className="dot" style={{ background: memberColor(project, member.id) }} />{member.name}</h2>
+      <p className="muted" style={{ margin: 0 }}>{owned.length} Bereiche, Gewicht {formatCount(total)}</p>
+      <div className="read-list">
+        {owned.map(entry => <ReadOnlyArea key={entry.area.id} project={project} entry={entry} memberId={member.id} />)}
+        {owned.length === 0 && <p className="muted">Keine Bereiche zugeordnet.</p>}
+      </div>
+      {incoming.length > 0 && (
+        <>
+          <h3>Kommt per Übergabe</h3>
+          <div className="read-list">
+            {incoming.map(entry => <ReadOnlyArea key={entry.area.id} project={project} entry={entry} memberId={member.id} incoming />)}
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
+
+function ReadOnlyArea({ project, entry, memberId, incoming }: { project: Project; entry: Entry; memberId: string; incoming?: boolean }) {
+  const { area, path } = entry;
+  const owners = ownersOf(area);
+  const share = incoming ? area.weight : area.weight / owners.length;
+  const others = owners.filter(id => id !== memberId);
+
+  return (
+    <details className="read-item">
+      <summary>
+        <span className="read-title">{[...path, area.name].join(" › ")}</span>
+        <span className="read-meta">
+          Gewicht {formatCount(share)}
+          {!incoming && others.length > 0 && <> (von {formatCount(area.weight)}, geteilt mit {namesOf(project, others)})</>}
+        </span>
+      </summary>
+      <div className="read-body">
+        {incoming && <p className="handover-tag">Übergabe von {namesOf(project, owners) || "niemandem"}</p>}
+        {!incoming && area.ownership?.handoverTo && <p className="handover-tag">→ Übergabe an {namesOf(project, area.ownership.handoverTo)}</p>}
+        {area.outcome && <p>{area.outcome}</p>}
+        {area.notes && <p className="notes muted">{area.notes}</p>}
+        {!area.outcome && !area.notes && <p className="muted small">Noch keine Beschreibung.</p>}
+      </div>
+    </details>
+  );
+}
