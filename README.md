@@ -9,9 +9,24 @@ Makes the distribution of responsibilities in a family or group visible, and let
 - **Member**: a person. Ownership sits on Areas: who holds it, and optionally a handover in progress.
 - Views: *Struktur* (category tree left, areas right, drag and drop), *Zuständigkeiten* (person columns), and one read-only view per person.
 
-## Development
+## Structure
 
 ```
+frontend/   React app (Vite, TypeScript)
+backend/    Node server: GET/PUT /api, serves the built frontend
+infra/      Terraform for Google Cloud and the GitHub Actions variables
+docs/       deployment documentation
+Dockerfile  one image with backend and built frontend
+```
+
+## Development
+
+Requires Node 22.18 or newer.
+
+### Frontend
+
+```
+cd frontend
 npm install
 npm run dev      # Vite on http://localhost:5173, proxies /api to the backend
 npm test         # unit tests (schema, tree operations, weights)
@@ -19,4 +34,33 @@ npm run build    # typecheck + production build into dist/
 ```
 
 Without the backend the app starts with sample data and shows a warning; changes are then not saved
-(use "Daten" → "Als JSON speichern"). Set `ATLAS_API_ORIGIN` to proxy to another backend address.
+(use "Daten" → "Als JSON speichern"). Set `API_ORIGIN` to proxy to another backend address.
+
+### Backend
+
+`backend/` is a small Node server with two endpoints, `GET /api` and `PUT /api`, that stores the project as one
+JSON text. It also serves the built frontend when `STATIC_DIR` is set. Without `PROJECT_BUCKET` it stores in a
+local file, `backend/data/project.json` when started from `backend/`.
+
+```
+cd backend
+npm install
+npm run dev      # http://localhost:8080, the address the Vite proxy expects
+npm test
+npm run build    # compiles to dist/, start with npm start
+```
+
+All settings are environment variables, see [docs/deployment.md](docs/deployment.md#settings-of-the-backend).
+
+### Docker
+
+```
+docker build -t mental-load-app .
+docker run --rm -p 8080:8080 -v mental-load-data:/app/data mental-load-app
+```
+
+## Deployment
+
+Pushes to `main` run the tests and deploy to Google Cloud Run through GitHub Actions. The data lives in a Cloud
+Storage bucket. The Google Cloud resources are defined in `infra/` (Terraform or OpenTofu).
+Setup and operations: [docs/deployment.md](docs/deployment.md).

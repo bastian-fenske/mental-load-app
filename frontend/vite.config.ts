@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-const API_ORIGIN = process.env.ATLAS_API_ORIGIN ?? "http://localhost:8080";
+const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:8080";
 
 export default defineConfig({
   plugins: [react()],

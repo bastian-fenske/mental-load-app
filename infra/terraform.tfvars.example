@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and adjust.
+
+project_id = "my-mental-load-project"
+
+# region             = "europe-west1"
+# github_repository  = "bastian-fenske/mental-load-app"
+# backup_days        = 30
+# password_protected = true

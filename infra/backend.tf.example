@@ -1,0 +1,13 @@
+# After the first apply, move the state from the local disk into the bucket that was just created:
+#
+#   cp backend.tf.example backend.tf     # and put the name from `terraform output state_bucket` below
+#   terraform init -migrate-state
+#
+# Then commit backend.tf and delete the local terraform.tfstate files.
+
+terraform {
+  backend "gcs" {
+    bucket = "<project id>-tfstate"
+    prefix = "mental-load-app"
+  }
+}
