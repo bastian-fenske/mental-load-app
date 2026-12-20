@@ -1,3 +1,4 @@
+import {useState} from "react";
 import type {Dispatch} from "react";
 import {startDrag, useDropTarget} from "../shared/dragAndDrop";
 import {formatCount, shareColor} from "../../domain/labels";
@@ -5,8 +6,17 @@ import {Category, collectAreas, findNode, isArea} from "../../domain/tree";
 import type {Action} from "../../state/projectReducer";
 import {memberName, namesOf, Project} from "../../domain/project";
 import {ownersOf} from "../../domain/ownership";
+import {MoveChoiceDialog} from "./MoveChoiceDialog";
+import type {MoveMode} from "./MoveChoiceDialog";
 
 type Entry = ReturnType<typeof collectAreas>[number];
+
+/** A card dropped on another column that waits for the choice between handover and direct assignment. */
+interface PendingMove {
+  id: string;
+  fromKey: string;
+  toKey: string;
+}
 
 /** View "Zuständigkeiten": the areas of the selected category (and below) in one column per person. */
 export function ResponsibilitiesBoard({ project, category, dispatch, onOpenArea }: {
@@ -15,8 +25,28 @@ export function ResponsibilitiesBoard({ project, category, dispatch, onOpenArea 
   dispatch: Dispatch<Action>;
   onOpenArea: (id: string) => void;
 }) {
+  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
   const entries = collectAreas(category ? category.children : project.children);
   const columnKeys = ["none", ...project.members.map(m => m.id)];
+
+  const pendingNode = pendingMove ? findNode(project.children, pendingMove.id) : null;
+  const pendingArea = pendingNode && isArea(pendingNode) ? pendingNode : null;
+
+  const moveArea = (id: string, fromKey: string, toKey: string): void => {
+    const node = findNode(project.children, id);
+    if (!node || !isArea(node)) return;
+    if (isHandoverPossible(ownersOf(node), toKey)) setPendingMove({ id, fromKey, toKey });
+    else dispatch({ type: "setOwners", id, memberIds: moveOwner(ownersOf(node), fromKey, toKey) });
+  };
+
+  const resolveMove = (mode: MoveMode): void => {
+    if (!pendingMove || !pendingArea) return;
+    const owners = moveOwner(ownersOf(pendingArea), pendingMove.fromKey, pendingMove.toKey);
+    dispatch(mode === "handover"
+      ? { type: "startHandover", id: pendingArea.id, toIds: owners }
+      : { type: "setOwners", id: pendingArea.id, memberIds: owners });
+    setPendingMove(null);
+  };
 
   return (
     <main className="content">
@@ -28,18 +58,22 @@ export function ResponsibilitiesBoard({ project, category, dispatch, onOpenArea 
       </header>
       <div className="columns">
         {columnKeys.map(key => (
-          <PersonColumn key={key} columnKey={key} project={project} entries={entries} dispatch={dispatch} onOpenArea={onOpenArea} />
+          <PersonColumn key={key} columnKey={key} project={project} entries={entries} onMoveArea={moveArea} onOpenArea={onOpenArea} />
         ))}
       </div>
+      {pendingMove && pendingArea && (
+        <MoveChoiceDialog project={project} area={pendingArea} fromKey={pendingMove.fromKey} toKey={pendingMove.toKey}
+          onChoose={resolveMove} onCancel={() => setPendingMove(null)} />
+      )}
     </main>
   );
 }
 
-function PersonColumn({ columnKey, project, entries, dispatch, onOpenArea }: {
+function PersonColumn({ columnKey, project, entries, onMoveArea, onOpenArea }: {
   columnKey: string;
   project: Project;
   entries: Entry[];
-  dispatch: Dispatch<Action>;
+  onMoveArea: (id: string, fromKey: string, toKey: string) => void;
   onOpenArea: (id: string) => void;
 }) {
   const cards = entries.filter(e => (columnKey === "none" ? ownersOf(e.area).length === 0 : ownersOf(e.area).includes(columnKey)));
@@ -47,9 +81,7 @@ function PersonColumn({ columnKey, project, entries, dispatch, onOpenArea }: {
 
   const [isOver, dropProps] = useDropTarget("assign", data => {
     if (data.fromKey === columnKey) return;
-    const node = findNode(project.children, data.id);
-    if (!node || !isArea(node)) return;
-    dispatch({ type: "setOwners", id: data.id, memberIds: moveOwner(ownersOf(node), data.fromKey, columnKey) });
+    onMoveArea(data.id, data.fromKey, columnKey);
   });
 
   const title = columnKey === "none" ? "Niemand" : memberName(project, columnKey);
@@ -98,6 +130,11 @@ function OwnershipCard({ project, entry, columnKey, incoming, onOpenArea }: {
       {handingOver && <p className="handover-tag">→ Übergabe an {namesOf(project, handoverTo)}</p>}
     </article>
   );
+}
+
+/** A handover needs a current owner who gives up the area, and a person who receives it. */
+function isHandoverPossible(ownerIds: string[], toKey: string): boolean {
+  return ownerIds.length > 0 && toKey !== "none";
 }
 
 function moveOwner(ownerIds: string[], fromKey: string, toKey: string): string[] {
