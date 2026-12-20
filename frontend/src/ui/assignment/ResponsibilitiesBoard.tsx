@@ -43,7 +43,7 @@ function PersonColumn({ columnKey, project, entries, dispatch, onOpenArea }: {
   onOpenArea: (id: string) => void;
 }) {
   const cards = entries.filter(e => (columnKey === "none" ? ownersOf(e.area).length === 0 : ownersOf(e.area).includes(columnKey)));
-  const ghosts = entries.filter(e => columnKey !== "none" && !!e.area.ownership?.handoverTo?.includes(columnKey) && !ownersOf(e.area).includes(columnKey));
+  const incoming = entries.filter(e => columnKey !== "none" && !!e.area.ownership?.handoverTo?.includes(columnKey) && !ownersOf(e.area).includes(columnKey));
 
   const [isOver, dropProps] = useDropTarget("assign", data => {
     if (data.fromKey === columnKey) return;
@@ -65,30 +65,37 @@ function PersonColumn({ columnKey, project, entries, dispatch, onOpenArea }: {
       </div>
       <div className="column-body">
         {cards.map(entry => <OwnershipCard key={entry.area.id} project={project} entry={entry} columnKey={columnKey} onOpenArea={onOpenArea} />)}
-        {ghosts.map(entry => <OwnershipCard key={`ghost-${entry.area.id}`} ghost project={project} entry={entry} columnKey={columnKey} onOpenArea={onOpenArea} />)}
-        {cards.length + ghosts.length === 0 && <p className="empty">Nichts in dieser Spalte</p>}
+        {incoming.map(entry => <OwnershipCard key={`incoming-${entry.area.id}`} incoming project={project} entry={entry} columnKey={columnKey} onOpenArea={onOpenArea} />)}
+        {cards.length + incoming.length === 0 && <p className="empty">Nichts in dieser Spalte</p>}
       </div>
     </section>
   );
 }
 
-function OwnershipCard({ project, entry, columnKey, ghost, onOpenArea }: {
+/**
+ * A card in a person column. During a handover the area stands as a regular card at the receiver
+ * (`incoming`) and as a dashed card at the giver, who still holds it until the handover is completed.
+ */
+function OwnershipCard({ project, entry, columnKey, incoming, onOpenArea }: {
   project: Project;
   entry: Entry;
   columnKey: string;
-  ghost?: boolean;
+  incoming?: boolean;
   onOpenArea: (id: string) => void;
 }) {
   const { area, path } = entry;
+  const handoverTo = area.ownership?.handoverTo;
+  const handingOver = !incoming && !!handoverTo;
+  const className = ["card", handingOver && "handing-over", incoming && "incoming"].filter(Boolean).join(" ");
 
   return (
-    <article className={ghost ? "card ghost" : "card"} draggable={!ghost} onClick={() => onOpenArea(area.id)}
+    <article className={className} draggable={!incoming} onClick={() => onOpenArea(area.id)}
       onDragStart={e => startDrag(e, { kind: "assign", id: area.id, fromKey: columnKey })}>
       {path.length > 0 && <p className="path">{path.join(" › ")}</p>}
       <h3>{area.name}</h3>
       <p className="muted small">Gewicht {formatCount(area.weight)}</p>
-      {ghost && <p className="handover-tag">Übergabe kommt von {namesOf(project, ownersOf(area)) || "niemandem"}</p>}
-      {!ghost && area.ownership?.handoverTo && <p className="handover-tag">→ Übergabe an {namesOf(project, area.ownership.handoverTo)}</p>}
+      {incoming && <p className="handover-tag">Übergabe kommt von {namesOf(project, ownersOf(area)) || "niemandem"}</p>}
+      {handingOver && <p className="handover-tag">→ Übergabe an {namesOf(project, handoverTo)}</p>}
     </article>
   );
 }

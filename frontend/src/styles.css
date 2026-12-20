@@ -92,7 +92,8 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .column-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: .4rem; min-height: 3rem; border-radius: 8px; align-content: flex-start; }
 .empty { margin: .4rem .2rem; color: var(--muted); font-size: .85rem; }
 .card { background: var(--card); border-radius: 8px; padding: .5rem .65rem; box-shadow: var(--shadow); cursor: grab; }
-.card.ghost { cursor: default; background: transparent; border: 2px dashed var(--line); box-shadow: none; opacity: .85; }
+.card.handing-over { background: transparent; border: 2px dashed var(--line); box-shadow: none; opacity: .85; }
+.card.incoming { cursor: default; }
 .card p { margin: 0; }
 .card .path { font-size: .78rem; color: var(--muted); }
 .handover-tag { color: var(--accent); font-size: .82rem; margin: .2rem 0 0; }
@@ -102,6 +103,7 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .member-view h3 { margin: 1.4rem 0 .5rem; }
 .read-list { display: flex; flex-direction: column; gap: .45rem; margin-top: .75rem; }
 .read-item { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); }
+.read-item.handing-over { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
 .read-item > summary { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; cursor: pointer; list-style: none; }
 .read-item > summary::-webkit-details-marker { display: none; }
 .read-item > summary::before { content: "▸"; color: var(--muted); }

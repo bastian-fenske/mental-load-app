@@ -38,9 +38,10 @@ function ReadOnlyArea({ project, entry, memberId, incoming }: { project: Project
   const owners = ownersOf(area);
   const share = incoming ? area.weight : area.weight / owners.length;
   const others = owners.filter(id => id !== memberId);
+  const handingOver = !incoming && !!area.ownership?.handoverTo;
 
   return (
-    <details className="read-item">
+    <details className={handingOver ? "read-item handing-over" : "read-item"}>
       <summary>
         <span className="read-title">{[...path, area.name].join(" › ")}</span>
         <span className="read-meta">
@@ -50,7 +51,7 @@ function ReadOnlyArea({ project, entry, memberId, incoming }: { project: Project
       </summary>
       <div className="read-body">
         {incoming && <p className="handover-tag">Übergabe von {namesOf(project, owners) || "niemandem"}</p>}
-        {!incoming && area.ownership?.handoverTo && <p className="handover-tag">→ Übergabe an {namesOf(project, area.ownership.handoverTo)}</p>}
+        {handingOver && <p className="handover-tag">→ Übergabe an {namesOf(project, area.ownership?.handoverTo ?? [])}</p>}
         {area.outcome && <p>{area.outcome}</p>}
         {area.notes && <p className="notes muted">{area.notes}</p>}
         {!area.outcome && !area.notes && <p className="muted small">Noch keine Beschreibung.</p>}
