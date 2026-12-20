@@ -7,6 +7,7 @@ import { OwnershipDialog } from "./ui/assignment/OwnershipDialog";
 import { APP_NAME, DistributionSummary, Header } from "./ui/header/Header";
 import type { View } from "./ui/header/Header";
 import { MemberView } from "./ui/memberView/MemberView";
+import { HandoversView } from "./ui/handovers/HandoversView";
 import { ResponsibilitiesBoard } from "./ui/assignment/ResponsibilitiesBoard";
 import { useClearDragOnEnd } from "./ui/shared/dragAndDrop";
 import { findNode, isArea, isCategory } from "./domain/tree";
@@ -58,6 +59,8 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
       <DistributionSummary project={project} />
       {selectedMember ? (
         <MemberView project={project} member={selectedMember} />
+      ) : activeView === "handovers" ? (
+        <HandoversView project={project} onOpenArea={id => setDialog({ type: "ownership", id })} />
       ) : (
         <div className="workspace">
           <CategoryTree project={project} mode={mode} selectedId={category ? category.id : null} onSelect={setSelectedId} dispatch={dispatch} />

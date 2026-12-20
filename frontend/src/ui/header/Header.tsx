@@ -4,11 +4,11 @@ import type { Action } from "../../state/projectReducer";
 import type { SaveState } from "../../state/useProjectStore";
 import { DataMenu } from "./DataMenu";
 import {Project} from "../../domain/project";
-import {distributionOf, Share} from "../../domain/ownership";
+import {distributionOf, handoversOf, Share} from "../../domain/ownership";
 
 export const APP_NAME = "Mental Load App";
 
-export type View = "structure" | "responsibilities" | `member:${string}`;
+export type View = "structure" | "responsibilities" | "handovers" | `member:${string}`;
 
 export function Header({ project, view, saveState, onViewChange, onOpenMembers, dispatch }: {
   project: Project;
@@ -18,6 +18,7 @@ export function Header({ project, view, saveState, onViewChange, onOpenMembers, 
   onOpenMembers: () => void;
   dispatch: Dispatch<Action>;
 }) {
+  const handoverCount = handoversOf(project.children).length;
   const tab = (id: View, content: ReactNode) => (
     <button key={id} role="tab" aria-selected={view === id} className={view === id ? "tab active" : "tab"} onClick={() => onViewChange(id)}>
       {content}
@@ -35,6 +36,7 @@ export function Header({ project, view, saveState, onViewChange, onOpenMembers, 
         {project.members.length > 0 && <span className="tab-sep" aria-hidden="true" />}
         {tab("structure", "Struktur")}
         {tab("responsibilities", "Zuständigkeiten")}
+        {tab("handovers", handoverCount > 0 ? `Übergaben (${handoverCount})` : "Übergaben")}
       </div>
       <div className="header-actions">
         <SaveIndicator state={saveState} />

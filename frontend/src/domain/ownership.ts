@@ -13,6 +13,23 @@ export interface Share {
   weight: number;
 }
 
+export interface Handover {
+  area: Area;
+  /** Names of the categories on the way to the area. */
+  path: string[];
+  /** Current owners, empty if the area has none. */
+  fromIds: string[];
+  toIds: string[];
+}
+
+/** Every area with a handover in progress, in tree order. */
+export function handoversOf(nodes: TreeNode[]): Handover[] {
+  return collectAreas(nodes).flatMap(({ area, path }) => {
+    const toIds = area.ownership?.handoverTo;
+    return toIds && toIds.length > 0 ? [{ area, path, fromIds: ownersOf(area), toIds }] : [];
+  });
+}
+
 /** Weight per member (shared areas split evenly), plus "none" for areas without owner. */
 export function distributionOf(project: Project, nodes: TreeNode[]): Share[] {
   const weights = new Map<string, number>([...project.members.map((m): [string, number] => [m.id, 0]), ["none", 0]]);

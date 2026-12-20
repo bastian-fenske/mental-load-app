@@ -113,6 +113,13 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .read-item[open] > summary::before { content: "▾"; }
 .read-title { flex: 1; font-weight: 600; }
 .read-meta { color: var(--muted); font-size: .85rem; text-align: right; }
+
+.handover-view { max-width: 760px; width: 100%; padding: .9rem 1rem 2rem; }
+.handover-view h2 { margin: 0 0 .1rem; font-size: 1.2rem; }
+.handover-list { display: flex; flex-direction: column; gap: .45rem; margin-top: .75rem; }
+.handover-item { display: flex; align-items: center; gap: .8rem; padding: .6rem .8rem; border: 2px dashed var(--line); border-radius: 10px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.handover-flow { display: flex; align-items: center; gap: .5rem; color: var(--accent); }
+.handover-members { display: inline-flex; align-items: center; gap: .3rem; }
 .read-body { padding: 0 .9rem .8rem 2rem; }
 .read-body p { margin: .3rem 0 0; }
 .read-body .notes { white-space: pre-wrap; }

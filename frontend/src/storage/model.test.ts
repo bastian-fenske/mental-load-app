@@ -4,7 +4,7 @@ import {parseProjectData, ProjectData, ProjectFormatError, serializeProject} fro
 import {Category, collectAreas, findNode, isCategory, weightOf, weightOfList} from "../domain/tree";
 import {moveNode, moveOwner, Project, removeMember} from "../domain/project";
 import {Area} from "../domain/area";
-import {distributionOf} from "../domain/ownership";
+import {distributionOf, handoversOf} from "../domain/ownership";
 
 const sample = (): ProjectData => createSampleProject();
 const category = (project: Project, name: string): Category => {
@@ -135,6 +135,15 @@ describe("weights and ownership", () => {
     expect(findNode(without.children, area(project, "Vorräte").id)).not.toHaveProperty("ownership");
     // A handover that targets nobody else is kept: Jonas still receives the area.
     expect(findNode(without.children, area(project, "Wäsche").id)).toMatchObject({ ownership: { memberIds: [], handoverTo: [project.members[1]!.id] } });
+  });
+
+  it("lists areas with a handover in progress", () => {
+    const project = sample();
+    const [mia, jonas] = project.members;
+    const handovers = handoversOf(project.children);
+    expect(handovers.map(h => h.area.name)).toEqual(["Wäsche"]);
+    expect(handovers[0]).toMatchObject({ fromIds: [mia!.id], toIds: [jonas!.id] });
+    expect(handoversOf(removeMember(project, jonas!.id).children)).toEqual([]);
   });
 
   it("moves an owner between columns", () => {
