@@ -62,7 +62,7 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
         <div className="workspace">
           <CategoryTree project={project} mode={mode} selectedId={category ? category.id : null} onSelect={setSelectedId} dispatch={dispatch} />
           {mode === "structure" ? (
-            <AreaList project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "area", id })} />
+            <AreaList project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "area", id })} onSelectCategory={setSelectedId} />
           ) : (
             <ResponsibilitiesBoard project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "ownership", id })} />
           )}

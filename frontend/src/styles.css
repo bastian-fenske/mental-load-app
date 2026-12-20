@@ -74,6 +74,7 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .area-card.drop-before::before, .area-card.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .area-card.drop-before::before { top: calc(-.3rem - 1.5px); }
 .area-card.drop-after::after { bottom: calc(-.3rem - 1.5px); }
+.category-card { background: var(--panel); box-shadow: none; }
 .area-main { flex: 1; min-width: 0; }
 .area-main h3 { font-size: 1rem; margin: 0; }
 .outcome { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
