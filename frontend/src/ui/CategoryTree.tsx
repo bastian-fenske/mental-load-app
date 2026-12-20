@@ -134,8 +134,10 @@ function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; pa
             <span className="tree-weight">{formatCount(weight)}</span>
           </button>
         )}
-        <CategoryMenu node={node} mode={mode} project={project} dispatch={dispatch}
-          onAddSub={() => { if (id) expand(id); setAdding(id ?? "root"); }} onRename={() => setRenaming(true)} />
+        {editable && (
+          <CategoryMenu node={node} dispatch={dispatch}
+            onAddSub={() => { if (id) expand(id); setAdding(id ?? "root"); }} onRename={() => setRenaming(true)} />
+        )}
       </div>
       {addingHere && (
         <div className="tree-add" style={{ paddingLeft: `${1.5 + depth * 1.05}rem` }}>
@@ -153,50 +155,24 @@ function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; pa
   );
 }
 
-function CategoryMenu({ node, mode, project, dispatch, onAddSub, onRename }: {
+/** The "⋯" menu of a category row in "Struktur". The root row has none. */
+function CategoryMenu({ node, dispatch, onAddSub, onRename }: {
   node: Category | null;
-  mode: Mode;
-  project: Project;
   dispatch: Dispatch<Action>;
   onAddSub: () => void;
   onRename: () => void;
 }) {
-  const name = node ? node.name : "Alle Bereiche";
-
-  if (mode === "structure") {
-    if (!node) return null;
-    return (
-      <details className="menu">
-        <summary aria-label={`Menü für ${name}`}>⋯</summary>
-        <div className="menu-panel">
-          <button onClick={e => { closeMenu(e); onAddSub(); }}>Unterkategorie hinzufügen</button>
-          <button onClick={e => { closeMenu(e); onRename(); }}>Umbenennen</button>
-          <button className="danger-text" onClick={e => {
-            closeMenu(e);
-            if (confirmDelete(node)) dispatch({ type: "deleteNode", id: node.id });
-          }}>Löschen</button>
-        </div>
-      </details>
-    );
-  }
-
+  if (!node) return null;
   return (
     <details className="menu">
-      <summary aria-label={`Menü für ${name}`}>⋯</summary>
+      <summary aria-label={`Menü für ${node.name}`}>⋯</summary>
       <div className="menu-panel">
-        <label className="menu-field">
-          Alle Bereiche darin zuweisen an
-          <select value="" onChange={e => {
-            const value = e.target.value;
-            if (!value) return;
-            closeMenu({ currentTarget: e.target });
-            dispatch({ type: "assignAll", categoryId: node ? node.id : null, memberIds: value === "none" ? [] : [value] });
-          }}>
-            <option value="">Person wählen …</option>
-            {project.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            <option value="none">Niemand</option>
-          </select>
-        </label>
+        <button onClick={e => { closeMenu(e); onAddSub(); }}>Unterkategorie hinzufügen</button>
+        <button onClick={e => { closeMenu(e); onRename(); }}>Umbenennen</button>
+        <button className="danger-text" onClick={e => {
+          closeMenu(e);
+          if (confirmDelete(node)) dispatch({ type: "deleteNode", id: node.id });
+        }}>Löschen</button>
       </div>
     </details>
   );
