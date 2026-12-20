@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DragEvent, Dispatch } from "react";
+import type { CSSProperties, DragEvent, Dispatch } from "react";
 import { currentDrag, readDrag, startDrag, useHoverActivate, useResetOnDragEnd } from "./shared/dragAndDrop";
 import type { DragPayload } from "./shared/dragAndDrop";
 import { formatCount } from "../domain/labels";
@@ -64,6 +64,8 @@ export function CategoryTree({ project, mode, selectedId, onSelect, dispatch }: 
  * One row of the tree. node === null is the root row ("Alle Bereiche").
  * Drop zones for a dragged category: top quarter before, bottom quarter after, the middle into.
  * A dragged area always goes into the category. Resting on a collapsed row expands it.
+ * The drop indicator is indented like the level the item would land on (--depth, see styles.css):
+ * before/after line up with this row, into lines up with its children.
  */
 function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; parentId: string | null; depth: number; ctx: TreeContext }) {
   const { project, mode, selectedId, onSelect, dispatch, collapsed, toggle, expand, adding, setAdding } = ctx;
@@ -109,10 +111,11 @@ function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; pa
   const name = node ? node.name : "Alle Bereiche";
   const weight = node ? weightOf(node) : weightOfList(project.children);
   const addingHere = adding === (id ?? "root");
+  const rowStyle = { paddingLeft: `${0.2 + depth * 1.05}rem`, "--depth": depth } as CSSProperties;
 
   return (
     <li>
-      <div className={rowClass} style={{ paddingLeft: `${0.2 + depth * 1.05}rem` }}
+      <div className={rowClass} style={rowStyle}
         draggable={editable && node !== null && !renaming}
         onDragStart={e => { if (id) startDrag(e, { kind: "category", id, fromParentId: parentId }); }}
         onDragEnter={expandProps.onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>

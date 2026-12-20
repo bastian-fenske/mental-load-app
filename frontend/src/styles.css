@@ -54,9 +54,11 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .tree-row.selected { background: var(--accent-soft); }
 .tree-row.zone-into { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); }
 .tree-row.expanding { outline: 2px dotted var(--accent); outline-offset: -2px; }
-.tree-row.zone-before::before, .tree-row.zone-after::after { content: ""; position: absolute; left: .3rem; right: .3rem; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+/* The indicator starts at the indent of the level the item lands on: --depth is set per row, one level is 1.05rem. */
+.tree-row.zone-before::before, .tree-row.zone-after::after, .tree-row.zone-into::after { content: ""; position: absolute; left: calc(.3rem + var(--depth, 0) * 1.05rem); right: .3rem; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .tree-row.zone-before::before { top: -2px; }
 .tree-row.zone-after::after { bottom: -2px; }
+.tree-row.zone-into::after { left: calc(.3rem + (var(--depth, 0) + 1) * 1.05rem); bottom: 2px; }
 .tree-chevron { flex: none; width: 1.3rem; height: 1.6rem; border: 0; background: none; color: var(--muted); padding: 0; }
 .tree-chevron.spacer { visibility: hidden; }
 .tree-label { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; border: 0; background: none; text-align: left; padding: .3rem .2rem; }

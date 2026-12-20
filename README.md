@@ -7,7 +7,7 @@ Makes the distribution of responsibilities in a family or group visible, and let
 - **Area**: a responsibility someone takes on. Has a weight, no children, an `outcome` (one sentence describing the state that is kept, not activities) and free `notes`.
 - **Category**: groups Areas and other Categories. Name and children only, no weight (its weight is the sum below it).
 - **Member**: a person. Ownership sits on Areas: who holds it, and optionally a handover in progress.
-- Views: *Struktur* (category tree left; right the sub categories of the selected level as cards, then its areas; drag and drop), *Zuständigkeiten* (person columns), and one read-only view per person.
+- Views: *Struktur* (category tree left; right the sub categories of the selected level as cards, then its areas; drag and drop, the drop indicator in the tree is indented to the level the item lands on), *Zuständigkeiten* (person columns), and one read-only view per person.
 
 ## Structure
 
