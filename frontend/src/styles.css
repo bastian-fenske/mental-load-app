@@ -120,6 +120,7 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu > summary:hover { background: var(--card); }
 .menu-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 230px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .35rem; display: flex; flex-direction: column; gap: .15rem; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.menu-panel.floating { position: fixed; right: auto; }
 .menu-panel > button { border: 0; background: none; text-align: left; padding: .4rem .5rem; border-radius: 6px; }
 .menu-panel > button:hover { background: var(--panel); }
 .menu-field { font-size: .8rem; color: var(--muted); padding: .3rem .5rem; display: flex; flex-direction: column; gap: .2rem; }

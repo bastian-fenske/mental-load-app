@@ -5,7 +5,7 @@ import type { DragPayload } from "./shared/dragAndDrop";
 import { formatCount } from "../domain/labels";
 import {categoriesOf, Category, collectAreas, isInside, weightOf, weightOfList} from "../domain/tree";
 import type { Action } from "../state/projectReducer";
-import { AddInput, closeMenu } from "./shared/controls";
+import { AddInput, closeMenu, placeFloatingMenu } from "./shared/controls";
 import {Project} from "../domain/project";
 
 /**
@@ -164,9 +164,9 @@ function CategoryMenu({ node, dispatch, onAddSub, onRename }: {
 }) {
   if (!node) return null;
   return (
-    <details className="menu">
+    <details className="menu" onToggle={e => placeFloatingMenu(e.currentTarget)}>
       <summary aria-label={`Menü für ${node.name}`}>⋯</summary>
-      <div className="menu-panel">
+      <div className="menu-panel floating">
         <button onClick={e => { closeMenu(e); onAddSub(); }}>Unterkategorie hinzufügen</button>
         <button onClick={e => { closeMenu(e); onRename(); }}>Umbenennen</button>
         <button className="danger-text" onClick={e => {

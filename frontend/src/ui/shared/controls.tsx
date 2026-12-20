@@ -45,6 +45,27 @@ export function closeMenu(e: MouseEvent<HTMLElement> | { currentTarget: HTMLElem
   e.currentTarget.closest("details")?.removeAttribute("open");
 }
 
+/**
+ * Places the panel of an opened <details> menu relative to the viewport (use with the "floating" class),
+ * so it is not clipped by a scrolling ancestor. Opens upwards when there is no room below.
+ * The menu closes on the next scroll, because a fixed panel would not follow its row.
+ */
+export function placeFloatingMenu(details: HTMLDetailsElement): void {
+  if (!details.open) return;
+  const summary = details.querySelector("summary");
+  const panel = details.querySelector<HTMLElement>(".menu-panel");
+  if (!summary || !panel) return;
+  const gap = 4;
+  const anchor = summary.getBoundingClientRect();
+  const size = panel.getBoundingClientRect();
+  const fitsBelow = anchor.bottom + gap + size.height <= window.innerHeight;
+  const top = fitsBelow ? anchor.bottom + gap : Math.max(gap, anchor.top - gap - size.height);
+  const left = Math.max(gap, Math.min(anchor.right - size.width, window.innerWidth - size.width - gap));
+  panel.style.top = `${top}px`;
+  panel.style.left = `${left}px`;
+  window.addEventListener("scroll", () => details.removeAttribute("open"), { capture: true, once: true });
+}
+
 function commitOnEnterRevertOnEscape(original: string | number) {
   return (e: KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === "Enter") e.currentTarget.blur();
