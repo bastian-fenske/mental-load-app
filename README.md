@@ -8,6 +8,7 @@ Makes the distribution of responsibilities in a family or group visible, and let
 - **Category**: groups Areas and other Categories. Name and children only, no weight (its weight is the sum below it).
 - **Member**: a person. Ownership sits on Areas: who holds it, and optionally a handover in progress.
 - Views: *Struktur* (category tree left; right the sub categories of the selected level as cards, then its areas; drag and drop, the drop indicator in the tree is indented to the level the item lands on), *Zuständigkeiten* (person columns; dragging an area that has an owner to another person asks whether to start a handover or assign directly), *Übergaben* (list of all handovers in progress; opening one allows completing or cancelling it), and one read-only view per person.
+- **Undo / Redo**: the ↶ ↷ buttons in the header or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (not in text fields or while a dialog is open). It covers every change to the project, including loading a JSON file or the sample data. The last 100 steps are kept in memory, per browser tab, and are gone after a reload.
 - **Theme**: chosen in the header: *System* (follows the operating system), *Hell*, *Dunkel*, *Sand*, *Wald*, *Ozean*, *Kontrast*. It is stored in the browser (`localStorage`), so every device has its own, and it is not part of the project data. A new theme needs an entry in `frontend/src/theme/theme.ts` and a `:root[data-theme="…"]` block in `frontend/src/styles.css`.
 
 ## Structure
@@ -30,7 +31,7 @@ Requires Node 22.18 or newer.
 cd frontend
 npm install
 npm run dev      # Vite on http://localhost:5173, proxies /api to the backend
-npm test         # unit tests (schema, tree operations, weights)
+npm test         # unit tests (schema, tree operations, weights, history, autosave)
 npm run build    # typecheck + production build into dist/
 ```
 

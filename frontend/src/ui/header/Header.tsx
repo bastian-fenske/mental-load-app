@@ -11,13 +11,17 @@ export const APP_NAME = "Mental Load App";
 
 export type View = "structure" | "responsibilities" | "handovers" | `member:${string}`;
 
-export function Header({ project, view, saveState, onViewChange, onOpenMembers, dispatch }: {
+export function Header({ project, view, saveState, onViewChange, onOpenMembers, dispatch, canUndo, canRedo, onUndo, onRedo }: {
   project: Project;
   view: View;
   saveState: SaveState;
   onViewChange: (view: View) => void;
   onOpenMembers: () => void;
   dispatch: Dispatch<Action>;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   const handoverCount = handoversOf(project.children).length;
   const tab = (id: View, content: ReactNode) => (
@@ -41,6 +45,8 @@ export function Header({ project, view, saveState, onViewChange, onOpenMembers, 
       </div>
       <div className="header-actions">
         <SaveIndicator state={saveState} />
+        <button className="btn" onClick={onUndo} disabled={!canUndo} title="Rückgängig (Strg/⌘+Z)" aria-label="Rückgängig">↶</button>
+        <button className="btn" onClick={onRedo} disabled={!canRedo} title="Wiederholen (Strg/⌘+Umschalt+Z)" aria-label="Wiederholen">↷</button>
         <button className="btn" onClick={onOpenMembers}>Personen ({project.members.length})</button>
         <DataMenu project={project} dispatch={dispatch} />
         <ThemeSelector />

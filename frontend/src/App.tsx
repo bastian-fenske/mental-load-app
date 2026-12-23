@@ -10,6 +10,7 @@ import { MemberView } from "./ui/memberView/MemberView";
 import { HandoversView } from "./ui/handovers/HandoversView";
 import { ResponsibilitiesBoard } from "./ui/assignment/ResponsibilitiesBoard";
 import { useClearDragOnEnd } from "./ui/shared/dragAndDrop";
+import { useUndoShortcuts } from "./ui/shared/useUndoShortcuts";
 import { findNode, isArea, isCategory } from "./domain/tree";
 import { useProjectStore } from "./state/useProjectStore";
 import type { ProjectStore } from "./state/useProjectStore";
@@ -34,7 +35,8 @@ export function App() {
 type Dialog = { type: "area" | "ownership"; id: string } | { type: "members" } | null;
 
 function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }) {
-  const { project, dispatch, saveState } = store;
+  const { project, dispatch, saveState, canUndo, canRedo, undo, redo } = store;
+  useUndoShortcuts(undo, redo);
   const [view, setView] = useState<View>("structure");
   const [selectedId, setSelectedId] = useState<string | null>(null); // selected category, null = everything
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -55,7 +57,8 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
         <div className="banner warn" role="alert">Der Server ist nicht erreichbar. Änderungen werden nicht gespeichert. Mit „Daten“ lässt sich der Stand als JSON sichern.</div>
       )}
       <Header project={project} view={activeView}
-        saveState={offline ? "error" : saveState} onViewChange={setView} onOpenMembers={() => setDialog({ type: "members" })} dispatch={dispatch} />
+        saveState={offline ? "error" : saveState} onViewChange={setView} onOpenMembers={() => setDialog({ type: "members" })} dispatch={dispatch}
+        canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
       <DistributionSummary project={project} />
       {selectedMember ? (
         <MemberView project={project} member={selectedMember} />
