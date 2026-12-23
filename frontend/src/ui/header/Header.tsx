@@ -3,6 +3,7 @@ import { formatCount, memberColor, shareColor, shareLabel } from "../../domain/l
 import type { Action } from "../../state/projectReducer";
 import type { SaveState } from "../../state/useProjectStore";
 import { DataMenu } from "./DataMenu";
+import { ThemeSelector } from "./ThemeSelector";
 import {Project} from "../../domain/project";
 import {distributionOf, handoversOf, Share} from "../../domain/ownership";
 
@@ -42,6 +43,7 @@ export function Header({ project, view, saveState, onViewChange, onOpenMembers, 
         <SaveIndicator state={saveState} />
         <button className="btn" onClick={onOpenMembers}>Personen ({project.members.length})</button>
         <DataMenu project={project} dispatch={dispatch} />
+        <ThemeSelector />
       </div>
     </header>
   );
