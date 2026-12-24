@@ -53,9 +53,9 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
   const dialogArea = dialogNode && isArea(dialogNode) ? dialogNode : null;
   const closeDialog = (): void => setDialog(null);
   // Selecting outside the tree also opens the category and its ancestors there.
-  const selectAndReveal = (id: string): void => {
+  const selectAndReveal = (id: string | null): void => {
     setSelectedId(id);
-    collapsedCategories.expand(...(nodesOnPath(project.children, id) ?? []).map(node => node.id));
+    if (id) collapsedCategories.expand(...(nodesOnPath(project.children, id) ?? []).map(node => node.id));
   };
 
   return (

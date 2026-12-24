@@ -25,14 +25,15 @@ function HandoverRow({ project, handover, onOpen }: { project: Project; handover
   const { area, path, fromIds, toIds } = handover;
 
   return (
-    <button className="handover-item" onClick={onOpen}>
-      <span className="read-title">{[...path, area.name].join(" › ")}</span>
+    <button className="card handover-item" onClick={onOpen}>
+      {path.length > 0 && <span className="path">{path.join(" › ")}</span>}
+      <span className="card-title">{area.name}</span>
+      <span className="muted small">Gewicht {formatCount(area.weight)}</span>
       <span className="handover-flow">
         <MemberNames project={project} ids={fromIds} />
         <span aria-label="an">→</span>
         <MemberNames project={project} ids={toIds} />
       </span>
-      <span className="read-meta">Gewicht {formatCount(area.weight)}</span>
     </button>
   );
 }

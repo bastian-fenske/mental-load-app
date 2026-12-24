@@ -106,7 +106,7 @@ function PersonColumn({ columnKey, project, entries, onMoveArea, onOpenArea }: {
 
 /**
  * A card in a person column. During a handover the area stands as a regular card at the receiver
- * (`incoming`) and as a dashed card at the giver, who still holds it until the handover is completed.
+ * (`incoming`) and as a faded card at the giver, who still holds it until the handover is completed.
  */
 function OwnershipCard({ project, entry, columnKey, incoming, onOpenArea }: {
   project: Project;

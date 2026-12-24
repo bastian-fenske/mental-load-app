@@ -20,7 +20,7 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
   category: Category | null;
   dispatch: Dispatch<Action>;
   onOpenArea: (id: string) => void;
-  onSelectCategory: (id: string) => void;
+  onSelectCategory: (id: string | null) => void;
 }) {
   const parentId = category ? category.id : null;
   const siblings = category ? category.children : project.children;
@@ -30,12 +30,17 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
     drag => fitsLevel(drag, parentId));
   const here = weightOfList(areas);
   const total = weightOfList(siblings);
-  const path = category ? (nodesOnPath(project.children, category.id) ?? []).map(n => n.name).join(" › ") : "";
+  const nodes = category ? (nodesOnPath(project.children, category.id) ?? []) : [];
+  const path = nodes.map(n => n.name).join(" › ");
+  const parent = nodes[nodes.length - 2];
 
   return (
     <main className="content">
       <header className="content-head">
-        <h2>{category ? category.name : "Alle Bereiche"}</h2>
+        <div className="content-title">
+          {category && <ParentButton name={parent?.name ?? "Alle Bereiche"} onClick={() => onSelectCategory(parent?.id ?? null)} />}
+          <h2>{category ? category.name : "Alle Bereiche"}</h2>
+        </div>
         <p className="muted small">
           {path && <>{path} · </>}
           {areas.length === 1 ? "1 Bereich" : `${areas.length} Bereiche`} hier, Gewicht {formatCount(here)}
@@ -52,6 +57,12 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
       </div>
     </main>
   );
+}
+
+/** Leads from the selected category one level up. */
+function ParentButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const label = `Zurück zu ${name}`;
+  return <button className="parent-button" onClick={onClick} title={label} aria-label={label}>←</button>;
 }
 
 /** A sub category of the shown level. Clicking it selects it in the tree. */
