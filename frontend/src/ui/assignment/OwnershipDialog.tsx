@@ -32,7 +32,7 @@ export function OwnershipDialog({ project, area, dispatch, onClose }: {
     setHandoverSelection(sel => (sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]));
   const startHandover = (): void => {
     dispatch({ type: "startHandover", id: area.id, toIds: receivers });
-    setHandoverSelection([]);
+    onClose();
   };
   const finishHandover = (type: "completeHandover" | "cancelHandover"): void => {
     dispatch({ type, id: area.id });
