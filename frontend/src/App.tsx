@@ -12,6 +12,7 @@ import { ResponsibilitiesBoard } from "./ui/assignment/ResponsibilitiesBoard";
 import { useClearDragOnEnd } from "./ui/shared/dragAndDrop";
 import { useUndoShortcuts } from "./ui/shared/useUndoShortcuts";
 import { useCollapsedCategories } from "./ui/shared/useCollapsedCategories";
+import { useOutsideClickClosesMenus } from "./ui/shared/useOutsideClickClosesMenus";
 import { findNode, isArea, isCategory, nodesOnPath } from "./domain/tree";
 import { useProjectStore } from "./state/useProjectStore";
 import type { ProjectStore } from "./state/useProjectStore";
@@ -19,6 +20,7 @@ import type { ProjectStore } from "./state/useProjectStore";
 export function App() {
   const store = useProjectStore();
   useClearDragOnEnd();
+  useOutsideClickClosesMenus();
   useEffect(() => {
     document.title = APP_NAME;
   }, []);
