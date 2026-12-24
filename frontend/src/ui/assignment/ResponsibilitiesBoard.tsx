@@ -5,9 +5,10 @@ import {formatCount, shareColor} from "../../domain/labels";
 import {Category, collectAreas, findNode, isArea} from "../../domain/tree";
 import type {Action} from "../../state/projectReducer";
 import {memberName, namesOf, Project} from "../../domain/project";
-import {ownersOf} from "../../domain/ownership";
+import {bearersOf, ownersOf, receiversAmong} from "../../domain/ownership";
 import {MoveChoiceDialog} from "./MoveChoiceDialog";
 import type {MoveMode} from "./MoveChoiceDialog";
+import type {Area} from "../../domain/area";
 
 type Entry = ReturnType<typeof collectAreas>[number];
 
@@ -35,7 +36,7 @@ export function ResponsibilitiesBoard({ project, category, dispatch, onOpenArea 
   const moveArea = (id: string, fromKey: string, toKey: string): void => {
     const node = findNode(project.children, id);
     if (!node || !isArea(node)) return;
-    if (isHandoverPossible(ownersOf(node), toKey)) setPendingMove({ id, fromKey, toKey });
+    if (isHandoverPossible(node, toKey)) setPendingMove({ id, fromKey, toKey });
     else dispatch({ type: "setOwners", id, memberIds: moveOwner(ownersOf(node), fromKey, toKey) });
   };
 
@@ -43,7 +44,7 @@ export function ResponsibilitiesBoard({ project, category, dispatch, onOpenArea 
     if (!pendingMove || !pendingArea) return;
     const owners = moveOwner(ownersOf(pendingArea), pendingMove.fromKey, pendingMove.toKey);
     dispatch(mode === "handover"
-      ? { type: "startHandover", id: pendingArea.id, toIds: owners }
+      ? { type: "startHandover", id: pendingArea.id, toIds: [pendingMove.toKey] }
       : { type: "setOwners", id: pendingArea.id, memberIds: owners });
     setPendingMove(null);
   };
@@ -85,7 +86,9 @@ function PersonColumn({ columnKey, project, entries, onMoveArea, onOpenArea }: {
   });
 
   const title = columnKey === "none" ? "Niemand" : memberName(project, columnKey);
-  const weight = cards.reduce((sum, e) => sum + e.area.weight, 0);
+  const weight = entries
+    .filter(e => (columnKey === "none" ? bearersOf(e.area).length === 0 : bearersOf(e.area).includes(columnKey)))
+    .reduce((sum, e) => sum + e.area.weight, 0);
 
   return (
     <section className={isOver ? "column drop-over" : "column"} {...dropProps}>
@@ -132,9 +135,9 @@ function OwnershipCard({ project, entry, columnKey, incoming, onOpenArea }: {
   );
 }
 
-/** A handover needs a current owner who gives up the area, and a person who receives it. */
-function isHandoverPossible(ownerIds: string[], toKey: string): boolean {
-  return ownerIds.length > 0 && toKey !== "none";
+/** A handover needs a current owner who gives up the area, and a person who does not hold it yet. */
+function isHandoverPossible(area: Area, toKey: string): boolean {
+  return ownersOf(area).length > 0 && toKey !== "none" && receiversAmong(area, [toKey]).length > 0;
 }
 
 function moveOwner(ownerIds: string[], fromKey: string, toKey: string): string[] {

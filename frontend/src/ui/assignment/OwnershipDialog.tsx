@@ -6,7 +6,7 @@ import type { Action } from "../../state/projectReducer";
 import { useEscape } from "../shared/useEscape";
 import {namesOf, Project} from "../../domain/project";
 import {Area} from "../../domain/area";
-import {ownersOf} from "../../domain/ownership";
+import {ownersOf, receiversAmong} from "../../domain/ownership";
 
 /** Who holds an area, and the handover to somebody else. */
 export function OwnershipDialog({ project, area, dispatch, onClose }: {
@@ -20,6 +20,8 @@ export function OwnershipDialog({ project, area, dispatch, onClose }: {
 
   const owners = ownersOf(area);
   const handover = area.ownership?.handoverTo;
+  const candidates = receiversAmong(area, project.members.map(m => m.id));
+  const receivers = receiversAmong(area, handoverSelection);
   const pathLabel = (nodesOnPath(project.children, area.id) ?? []).slice(0, -1).map(n => n.name).join(" › ");
 
   const toggleOwner = (id: string): void => {
@@ -29,8 +31,12 @@ export function OwnershipDialog({ project, area, dispatch, onClose }: {
   const toggleHandoverTarget = (id: string): void =>
     setHandoverSelection(sel => (sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]));
   const startHandover = (): void => {
-    dispatch({ type: "startHandover", id: area.id, toIds: handoverSelection });
+    dispatch({ type: "startHandover", id: area.id, toIds: receivers });
     setHandoverSelection([]);
+  };
+  const finishHandover = (type: "completeHandover" | "cancelHandover"): void => {
+    dispatch({ type, id: area.id });
+    onClose();
   };
 
   return (
@@ -65,22 +71,22 @@ export function OwnershipDialog({ project, area, dispatch, onClose }: {
             <>
               <p>Übergabe von {namesOf(project, owners) || "niemandem"} an <strong>{namesOf(project, handover)}</strong> läuft.</p>
               <div className="row">
-                <button className="btn primary" onClick={() => dispatch({ type: "completeHandover", id: area.id })}>Übergabe abschließen</button>
-                <button className="btn" onClick={() => dispatch({ type: "cancelHandover", id: area.id })}>Übergabe abbrechen</button>
+                <button className="btn primary" onClick={() => finishHandover("completeHandover")}>Übergabe abschließen</button>
+                <button className="btn" onClick={() => finishHandover("cancelHandover")}>Übergabe abbrechen</button>
               </div>
             </>
           ) : (
             <>
               <div className="chips">
-                {project.members.map(m => (
+                {project.members.filter(m => candidates.includes(m.id)).map(m => (
                   <button key={m.id} className={handoverSelection.includes(m.id) ? "chip on" : "chip"} onClick={() => toggleHandoverTarget(m.id)}>
                     {m.name}
                   </button>
                 ))}
               </div>
               <div className="row">
-                <button className="btn" disabled={handoverSelection.length === 0} onClick={startHandover}>
-                  Übergabe starten{handoverSelection.length ? ` an ${namesOf(project, handoverSelection)}` : ""}
+                <button className="btn" disabled={receivers.length === 0} onClick={startHandover}>
+                  Übergabe starten{receivers.length ? ` an ${namesOf(project, receivers)}` : ""}
                 </button>
               </div>
             </>

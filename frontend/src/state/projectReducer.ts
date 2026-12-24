@@ -1,7 +1,7 @@
 import { isArea, removeNode } from "../domain/tree";
 import {addNode, assignAll, mapArea, mapNode, moveNode, Project, removeMember} from "../domain/project";
 import {Area, withOwnership} from "../domain/area";
-import {ownersOf} from "../domain/ownership";
+import {ownersOf, receiversAmong} from "../domain/ownership";
 
 export type Action =
   | { type: "replaceProject"; project: Project }
@@ -48,7 +48,10 @@ export function projectReducer(project: Project, action: Action): Project {
     case "setOwners":
       return mapArea(project, action.id, a => withOwnership(a, { memberIds: action.memberIds }));
     case "startHandover":
-      return mapArea(project, action.id, a => withOwnership(a, { memberIds: ownersOf(a), handoverTo: action.toIds }));
+      return mapArea(project, action.id, a => {
+        const toIds = receiversAmong(a, action.toIds);
+        return toIds.length > 0 ? withOwnership(a, { memberIds: ownersOf(a), handoverTo: toIds }) : a;
+      });
     case "completeHandover":
       return mapArea(project, action.id, a =>
         a.ownership?.handoverTo ? withOwnership(a, { memberIds: a.ownership.handoverTo }) : a,

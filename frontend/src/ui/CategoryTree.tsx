@@ -6,6 +6,7 @@ import { formatCount } from "../domain/labels";
 import {categoriesOf, Category, collectAreas, isInside, weightOf, weightOfList} from "../domain/tree";
 import type { Action } from "../state/projectReducer";
 import { AddInput, closeMenu, placeFloatingMenu } from "./shared/controls";
+import { ConfirmDialog } from "./shared/MessageDialog";
 import type { CollapsedCategories } from "./shared/useCollapsedCategories";
 import {Project} from "../domain/project";
 
@@ -161,19 +162,31 @@ function CategoryMenu({ node, dispatch, onAddSub, onRename }: {
   onAddSub: () => void;
   onRename: () => void;
 }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   if (!node) return null;
+  const areaCount = collectAreas(node.children).length;
+  const remove = (): void => dispatch({ type: "deleteNode", id: node.id });
+
   return (
-    <details className="menu" onToggle={e => placeFloatingMenu(e.currentTarget)}>
-      <summary aria-label={`Menü für ${node.name}`}>⋯</summary>
-      <div className="menu-panel floating">
-        <button onClick={e => { closeMenu(e); onAddSub(); }}>Unterkategorie hinzufügen</button>
-        <button onClick={e => { closeMenu(e); onRename(); }}>Umbenennen</button>
-        <button className="danger-text" onClick={e => {
-          closeMenu(e);
-          if (confirmDelete(node)) dispatch({ type: "deleteNode", id: node.id });
-        }}>Löschen</button>
-      </div>
-    </details>
+    <>
+      <details className="menu" onToggle={e => placeFloatingMenu(e.currentTarget)}>
+        <summary aria-label={`Menü für ${node.name}`}>⋯</summary>
+        <div className="menu-panel floating">
+          <button onClick={e => { closeMenu(e); onAddSub(); }}>Unterkategorie hinzufügen</button>
+          <button onClick={e => { closeMenu(e); onRename(); }}>Umbenennen</button>
+          <button className="danger-text" onClick={e => {
+            closeMenu(e);
+            if (areaCount === 0) remove();
+            else setConfirmingDelete(true);
+          }}>Löschen</button>
+        </div>
+      </details>
+      {confirmingDelete && (
+        <ConfirmDialog title="Kategorie löschen" message={`„${node.name}“ mit ${areaCount} Bereichen löschen?`} confirmLabel="Löschen"
+          onConfirm={remove} onClose={() => setConfirmingDelete(false)} />
+      )}
+    </>
   );
 }
 
@@ -204,9 +217,4 @@ function treeDropZone(e: DragEvent<HTMLElement>, drag: DragPayload | null, node:
   if (y < 0.25) return "before";
   if (y > 0.75) return "after";
   return "into";
-}
-
-function confirmDelete(category: Category): boolean {
-  const count = collectAreas(category.children).length;
-  return count === 0 || window.confirm(`„${category.name}“ mit ${count} Bereichen löschen?`);
 }

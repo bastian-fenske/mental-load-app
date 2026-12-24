@@ -5,6 +5,7 @@ import {Category, collectAreas, findNode, isCategory, shareOf, weightOf, weightO
 import {moveNode, moveOwner, Project, removeMember} from "../domain/project";
 import {Area} from "../domain/area";
 import {distributionOf, handoversOf} from "../domain/ownership";
+import {projectReducer} from "../state/projectReducer";
 
 const sample = (): ProjectData => createSampleProject();
 const category = (project: Project, name: string): Category => {
@@ -144,6 +145,24 @@ describe("weights and ownership", () => {
     expect(handovers.map(h => h.area.name)).toEqual(["Wäsche"]);
     expect(handovers[0]).toMatchObject({ fromIds: [mia!.id], toIds: [jonas!.id] });
     expect(handoversOf(removeMember(project, jonas!.id).children)).toEqual([]);
+  });
+
+  it("counts the weight of a handover on the receiver", () => {
+    const project = sample();
+    const [mia, jonas] = project.members;
+    const laundry = area(project, "Wäsche");
+    const result = Object.fromEntries(distributionOf(project, [laundry]).map(s => [s.key, s.weight]));
+    expect(result).toEqual({ [mia!.id]: 0, [jonas!.id]: laundry.weight, none: 0 });
+  });
+
+  it("does not hand an area over to somebody who already holds it", () => {
+    const project = sample();
+    const [mia, jonas] = project.members;
+    const id = area(project, "Vorräte").id;
+    const owned = projectReducer(project, { type: "setOwners", id, memberIds: [mia!.id] });
+    expect(projectReducer(owned, { type: "startHandover", id, toIds: [mia!.id] })).toEqual(owned);
+    const started = projectReducer(owned, { type: "startHandover", id, toIds: [mia!.id, jonas!.id] });
+    expect(findNode(started.children, id)).toMatchObject({ ownership: { memberIds: [mia!.id], handoverTo: [jonas!.id] } });
   });
 
   it("moves an owner between columns", () => {

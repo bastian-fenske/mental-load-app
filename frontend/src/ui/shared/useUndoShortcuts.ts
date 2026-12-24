@@ -5,7 +5,7 @@ export function useUndoShortcuts(undo: () => void, redo: () => void): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "z") return;
-      if (document.querySelector('[role="dialog"]') || hasOwnUndo(e.target)) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]') || hasOwnUndo(e.target)) return;
       e.preventDefault();
       if (e.shiftKey) redo();
       else undo();

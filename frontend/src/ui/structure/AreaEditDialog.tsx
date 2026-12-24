@@ -3,6 +3,7 @@ import type { Dispatch, FormEvent } from "react";
 import { nodesOnPath } from "../../domain/tree";
 import type { Action } from "../../state/projectReducer";
 import { useEscape } from "../shared/useEscape";
+import { ConfirmDialog } from "../shared/MessageDialog";
 import {Project} from "../../domain/project";
 import {Area} from "../../domain/area";
 
@@ -17,6 +18,7 @@ export function AreaEditDialog({ project, area, dispatch, onClose }: {
   const [weight, setWeight] = useState(String(area.weight));
   const [outcome, setOutcome] = useState(area.outcome);
   const [notes, setNotes] = useState(area.notes);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   useEscape(onClose);
 
   const parsedWeight = Number.parseFloat(weight.replace(",", "."));
@@ -30,7 +32,6 @@ export function AreaEditDialog({ project, area, dispatch, onClose }: {
     onClose();
   };
   const remove = (): void => {
-    if (!window.confirm(`„${area.name}“ löschen?`)) return;
     dispatch({ type: "deleteNode", id: area.id });
     onClose();
   };
@@ -66,9 +67,13 @@ export function AreaEditDialog({ project, area, dispatch, onClose }: {
         <div className="row">
           <button type="submit" className="btn primary" disabled={!valid}>Speichern</button>
           <button type="button" className="btn" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="btn danger-text push-right" onClick={remove}>Löschen</button>
+          <button type="button" className="btn danger-text push-right" onClick={() => setConfirmingDelete(true)}>Löschen</button>
         </div>
       </form>
+      {confirmingDelete && (
+        <ConfirmDialog title="Bereich löschen" message={`„${area.name}“ löschen?`} confirmLabel="Löschen"
+          onConfirm={remove} onClose={() => setConfirmingDelete(false)} />
+      )}
     </div>
   );
 }
