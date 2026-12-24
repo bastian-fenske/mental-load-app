@@ -61,8 +61,8 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
 
 /** Leads from the selected category one level up. */
 function ParentButton({ name, onClick }: { name: string; onClick: () => void }) {
-  const label = `Zurück zu ${name}`;
-  return <button className="parent-button" onClick={onClick} title={label} aria-label={label}>←</button>;
+  const label = `Eine Ebene höher: ${name}`;
+  return <button className="parent-button" onClick={onClick} title={label} aria-label={label}>↑</button>;
 }
 
 /** A sub category of the shown level. Clicking it selects it in the tree. */
