@@ -38,17 +38,24 @@ export function readDrag(e: DragEvent): DragPayload | null {
   }
 }
 
-/** A drop target that accepts one kind of drag. Returns whether a matching drag is over it, and the handlers. */
+/**
+ * A drop target for one or several kinds of drag, optionally narrowed by accepts.
+ * Returns whether a matching drag is over it, and the handlers.
+ */
 export function useDropTarget<K extends DragKind>(
-  kind: K,
+  kinds: K | readonly K[],
   onDropData: (data: Extract<DragPayload, { kind: K }>) => void,
+  accepts: (data: DragPayload) => boolean = () => true,
 ) {
   const [isOver, setIsOver] = useState(false);
   useResetOnDragEnd(isOver, () => setIsOver(false));
 
+  const matches = (data: DragPayload | null): data is Extract<DragPayload, { kind: K }> =>
+    !!data && ([kinds].flat() as DragKind[]).includes(data.kind) && accepts(data);
+
   const props = {
     onDragOver: (e: DragEvent) => {
-      if (activeDrag?.kind !== kind) return;
+      if (!matches(activeDrag)) return;
       e.preventDefault();
       setIsOver(true);
     },
@@ -58,10 +65,10 @@ export function useDropTarget<K extends DragKind>(
     onDrop: (e: DragEvent) => {
       const data = readDrag(e);
       setIsOver(false);
-      if (!data || data.kind !== kind) return;
+      if (!matches(data)) return;
       e.preventDefault();
       e.stopPropagation();
-      onDropData(data as Extract<DragPayload, { kind: K }>);
+      onDropData(data);
     },
   };
   return [isOver, props] as const;

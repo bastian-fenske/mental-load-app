@@ -84,3 +84,8 @@ export function weightOf(node: TreeNode): number {
 export function weightOfList(nodes: TreeNode[]): number {
   return nodes.reduce((sum, node) => sum + weightOf(node), 0);
 }
+
+/** The share (0 to 1) of a node's weight in the given total, 0 if the total is 0. */
+export function shareOf(node: TreeNode, total: number): number {
+  return total === 0 ? 0 : weightOf(node) / total;
+}

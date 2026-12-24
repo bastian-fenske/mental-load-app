@@ -22,3 +22,9 @@ export function shareLabel(project: Project, key: string): string {
 export function formatCount(value: number): string {
   return String(Math.round(value * 10) / 10).replace(".", ",");
 }
+
+/** A share (0 to 1) as whole percent. A small share that is not zero stays visible as "<1 %". */
+export function formatPercent(share: number): string {
+  if (share > 0 && share < 0.005) return "<1 %";
+  return `${Math.round(share * 100)} %`;
+}

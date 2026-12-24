@@ -112,6 +112,13 @@ hr { height: 1px; border: 0; background-color: var(--line); margin: 1rem 0; }
 .category-card { background: var(--panel); box-shadow: none; }
 .area-main { flex: 1; min-width: 0; }
 .area-main h3 { font-size: 1rem; margin: 0; }
+.node-icon { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .1rem; color: var(--accent); }
+.card-note { margin: .25rem 0 0; }
+.share { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; font-size: .8rem; color: var(--muted); }
+.share-weight { min-width: 5.5rem; }
+.share-track { flex: 1; height: 8px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.share-fill { display: block; height: 100%; background: var(--accent); }
+.share-percent { min-width: 2.8rem; text-align: right; color: var(--text); font-weight: 600; }
 .outcome { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .grip { cursor: grab; color: var(--muted); padding: .1rem .2rem; user-select: none; font-size: 1.1rem; line-height: 1; }
 .weight { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--muted); white-space: nowrap; }

@@ -2,17 +2,18 @@ import type {Dispatch, DragEvent, MouseEvent} from "react";
 import {useRef, useState} from "react";
 import {currentDrag, readDrag, startDrag, useDropTarget, useResetOnDragEnd} from "../shared/dragAndDrop";
 import type {DragPayload} from "../shared/dragAndDrop";
-import {formatCount} from "../../domain/labels";
-import {categoriesOf, Category, collectAreas, isArea, nodesOnPath, weightOf, weightOfList} from "../../domain/tree";
+import {formatCount, formatPercent} from "../../domain/labels";
+import {Category, collectAreas, isArea, isCategory, nodesOnPath, shareOf, weightOf, weightOfList} from "../../domain/tree";
 import type {Action} from "../../state/projectReducer";
 import {AddInput} from "../shared/controls";
+import {AreaIcon, FolderIcon} from "../shared/icons";
 import {Project} from "../../domain/project";
 import {Area} from "../../domain/area";
 
 /**
  * View "Struktur", right side: the sub categories and the areas of the selected category (null = top level).
- * The sub categories come first as cards that select them, so a level without own areas is not empty.
- * On the top level the category cards can be reordered by drag and drop.
+ * Sub categories and areas are shown mixed, in their stored order, and can be reordered by drag and drop.
+ * A sub category card selects its category. Every card shows its weight and its share of the selected category.
  */
 export function AreaList({ project, category, dispatch, onOpenArea, onSelectCategory }: {
   project: Project;
@@ -23,10 +24,10 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
 }) {
   const parentId = category ? category.id : null;
   const siblings = category ? category.children : project.children;
-  const subCategories = categoriesOf(siblings);
   const areas = siblings.filter(isArea);
-  const [isOver, dropProps] = useDropTarget("area", data =>
-    dispatch({ type: "moveNode", id: data.id, parentId, anchorId: null, position: "after" }));
+  const [isOver, dropProps] = useDropTarget(["area", "category"],
+    data => dispatch({ type: "moveNode", id: data.id, parentId, anchorId: null, position: "after" }),
+    drag => fitsLevel(drag, parentId));
   const here = weightOfList(areas);
   const total = weightOfList(siblings);
   const path = category ? (nodesOnPath(project.children, category.id) ?? []).map(n => n.name).join(" › ") : "";
@@ -42,9 +43,10 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
         </p>
       </header>
       <div className={isOver ? "area-list drop-over" : "area-list"} {...dropProps}>
-        {subCategories.map(sub => <CategoryCard key={sub.id} category={sub} sortable={parentId === null} dispatch={dispatch} onOpen={onSelectCategory} />)}
-        {areas.map(area => <AreaCard key={area.id} area={area} parentId={parentId} dispatch={dispatch} onOpen={onOpenArea} />)}
-        {areas.length === 0 && subCategories.length === 0 && <p className="empty">Noch keine Bereiche in dieser Kategorie.</p>}
+        {siblings.map(node => isCategory(node)
+          ? <CategoryCard key={node.id} category={node} parentId={parentId} share={shareOf(node, total)} dispatch={dispatch} onOpen={onSelectCategory} />
+          : <AreaCard key={node.id} area={node} parentId={parentId} share={shareOf(node, total)} dispatch={dispatch} onOpen={onOpenArea} />)}
+        {siblings.length === 0 && <p className="empty">Noch keine Bereiche in dieser Kategorie.</p>}
         <AddInput placeholder="+ Bereich hinzufügen" label="Neuer Bereich"
           onAdd={name => dispatch({ type: "addArea", parentId, id: crypto.randomUUID(), name })} />
       </div>
@@ -52,70 +54,82 @@ export function AreaList({ project, category, dispatch, onOpenArea, onSelectCate
   );
 }
 
-/** A sub category of the shown level. Clicking it selects it in the tree. A sortable card has a grip; moving it elsewhere stays in the tree. */
-function CategoryCard({ category, sortable, dispatch, onOpen }: {
+/** A sub category of the shown level. Clicking it selects it in the tree. */
+function CategoryCard({ category, parentId, share, dispatch, onOpen }: {
   category: Category;
-  sortable: boolean;
+  parentId: string | null;
+  share: number;
   dispatch: Dispatch<Action>;
   onOpen: (id: string) => void;
 }) {
-  const { cardRef, dropClass, dropProps, gripProps } = useSortableCard("category", category.id, null, sortable, dispatch);
+  const { cardRef, dropClass, dropProps, gripProps } = useSortableCard("category", category.id, parentId, dispatch);
   const count = collectAreas(category.children).length;
   return (
     <article ref={cardRef} className={`area-card category-card ${dropClass}`} onClick={() => onOpen(category.id)} {...dropProps}>
-      {sortable && <span className="grip" {...gripProps} title="Kategorie verschieben">⠿</span>}
+      <span className="grip" {...gripProps} title="Kategorie verschieben">⠿</span>
+      <FolderIcon />
       <div className="area-main">
         <h3>{category.name}</h3>
-        <p className="muted small" style={{ margin: ".25rem 0 0" }}>
-          {count === 1 ? "1 Bereich" : `${count} Bereiche`}, Gewicht {formatCount(weightOf(category))}
-        </p>
+        <p className="muted small card-note">{count === 1 ? "1 Bereich" : `${count} Bereiche`}</p>
+        <WeightShare weight={weightOf(category)} share={share} />
       </div>
     </article>
   );
 }
 
-function AreaCard({ area, parentId, dispatch, onOpen }: {
+function AreaCard({ area, parentId, share, dispatch, onOpen }: {
   area: Area;
   parentId: string | null;
+  share: number;
   dispatch: Dispatch<Action>;
   onOpen: (id: string) => void;
 }) {
-  const { cardRef, dropClass, dropProps, gripProps } = useSortableCard("area", area.id, parentId, true, dispatch);
+  const { cardRef, dropClass, dropProps, gripProps } = useSortableCard("area", area.id, parentId, dispatch);
   return (
     <article ref={cardRef} className={`area-card ${dropClass}`} onClick={() => onOpen(area.id)} {...dropProps}>
       <span className="grip" {...gripProps} title="Bereich verschieben">⠿</span>
+      <AreaIcon />
       <div className="area-main">
         <h3>{area.name}</h3>
         {area.outcome && <p className="outcome">{area.outcome}</p>}
-        {area.notes && <p className="muted small" style={{ margin: ".25rem 0 0" }}>Mit Notizen</p>}
+        {area.notes && <p className="muted small card-note">Mit Notizen</p>}
+        <WeightShare weight={area.weight} share={share} />
       </div>
     </article>
+  );
+}
+
+/** Weight of a card and its share (0 to 1) of the selected category, as a bar and a percentage. */
+function WeightShare({ weight, share }: { weight: number; share: number }) {
+  return (
+    <div className="share">
+      <span className="share-weight">Gewicht {formatCount(weight)}</span>
+      <span className="share-track" aria-hidden="true">
+        <span className="share-fill" style={{ width: `${share * 100}%` }} />
+      </span>
+      <span className="share-percent" title="Anteil an der gewählten Kategorie">{formatPercent(share)}</span>
+    </div>
   );
 }
 
 /**
- * Reordering of the cards of one kind within the shown level.
+ * Reordering of categories and areas within the shown level.
  * The grip drags the card. The upper half of a card drops before it, the lower half after it. A line marks the gap.
- * Category cards only accept categories of their own level, so a drag from the tree cannot move a category in here.
  */
 function useSortableCard(
   kind: "category" | "area",
   id: string,
   parentId: string | null,
-  enabled: boolean,
   dispatch: Dispatch<Action>,
 ) {
   const cardRef = useRef<HTMLElement>(null);
   const [zone, setZone] = useState<"before" | "after" | null>(null);
   useResetOnDragEnd(zone !== null, () => setZone(null));
 
-  const accepts = (drag: DragPayload | null): drag is DragPayload =>
-    enabled && drag?.kind === kind && (drag.kind !== "category" || drag.fromParentId === parentId);
-
   const dropProps = {
     onDragOver: (e: DragEvent<HTMLElement>): void => {
       const drag = currentDrag();
-      if (!accepts(drag)) return;
+      if (!fitsLevel(drag, parentId)) return;
       e.preventDefault();
       setZone(drag.id === id ? null : zoneAt(e));
     },
@@ -124,7 +138,7 @@ function useSortableCard(
     },
     onDrop: (e: DragEvent<HTMLElement>): void => {
       const data = readDrag(e);
-      if (!accepts(data)) return;
+      if (!fitsLevel(data, parentId)) return;
       const position = zoneAt(e);
       setZone(null);
       e.preventDefault();
@@ -141,6 +155,11 @@ function useSortableCard(
     },
   };
   return { cardRef, dropClass: zone ? `drop-${zone}` : "", dropProps, gripProps };
+}
+
+/** Areas are accepted from anywhere, categories only from the shown level, so the tree cannot move one in here. */
+function fitsLevel(drag: DragPayload | null, parentId: string | null): drag is DragPayload {
+  return drag?.kind === "area" || (drag?.kind === "category" && drag.fromParentId === parentId);
 }
 
 function zoneAt(e: DragEvent<HTMLElement>): "before" | "after" {

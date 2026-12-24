@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {createSampleProject} from "./sample";
 import {parseProjectData, ProjectData, ProjectFormatError, serializeProject} from "./projectSchema";
-import {Category, collectAreas, findNode, isCategory, weightOf, weightOfList} from "../domain/tree";
+import {Category, collectAreas, findNode, isCategory, shareOf, weightOf, weightOfList} from "../domain/tree";
 import {moveNode, moveOwner, Project, removeMember} from "../domain/project";
 import {Area} from "../domain/area";
 import {distributionOf, handoversOf} from "../domain/ownership";
@@ -151,5 +151,23 @@ describe("weights and ownership", () => {
     expect(moveOwner(["a"], "a", "none")).toEqual([]);
     expect(moveOwner([], "none", "b")).toEqual(["b"]);
     expect(moveOwner(["a", "b"], "a", "b")).toEqual(["b"]);
+  });
+});
+
+describe("mixed levels", () => {
+  it("moves an area in front of a sub category", () => {
+    const project = sample();
+    const parent = category(project, "Kinder und Lernen");
+    const sub = category(project, "Lernen");
+    const moved = moveNode(project, area(project, "Kleidung der Kinder").id, parent.id, sub.id, "before");
+    expect(category(moved, "Kinder und Lernen").children.map(n => n.name))
+      .toEqual(["Kleidung der Kinder", "Lernen", "Freundschaften und Einladungen"]);
+  });
+
+  it("computes the share of a node within its category", () => {
+    const project = sample();
+    const parent = category(project, "Kinder und Lernen");
+    expect(shareOf(category(project, "Lernen"), weightOf(parent))).toBeCloseTo(5 / 9);
+    expect(shareOf(parent, 0)).toBe(0);
   });
 });
