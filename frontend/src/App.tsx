@@ -11,7 +11,8 @@ import { HandoversView } from "./ui/handovers/HandoversView";
 import { ResponsibilitiesBoard } from "./ui/assignment/ResponsibilitiesBoard";
 import { useClearDragOnEnd } from "./ui/shared/dragAndDrop";
 import { useUndoShortcuts } from "./ui/shared/useUndoShortcuts";
-import { findNode, isArea, isCategory } from "./domain/tree";
+import { useCollapsedCategories } from "./ui/shared/useCollapsedCategories";
+import { findNode, isArea, isCategory, nodesOnPath } from "./domain/tree";
 import { useProjectStore } from "./state/useProjectStore";
 import type { ProjectStore } from "./state/useProjectStore";
 
@@ -40,6 +41,7 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
   const [view, setView] = useState<View>("structure");
   const [selectedId, setSelectedId] = useState<string | null>(null); // selected category, null = everything
   const [dialog, setDialog] = useState<Dialog>(null);
+  const collapsedCategories = useCollapsedCategories();
 
   const selectedMember = view.startsWith("member:") ? project.members.find(m => m.id === view.slice("member:".length)) : undefined;
   const activeView: View = view.startsWith("member:") && !selectedMember ? "structure" : view;
@@ -50,6 +52,11 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
   const dialogNode = dialog && dialog.type !== "members" ? findNode(project.children, dialog.id) : null;
   const dialogArea = dialogNode && isArea(dialogNode) ? dialogNode : null;
   const closeDialog = (): void => setDialog(null);
+  // Selecting outside the tree also opens the category and its ancestors there.
+  const selectAndReveal = (id: string): void => {
+    setSelectedId(id);
+    collapsedCategories.expand(...(nodesOnPath(project.children, id) ?? []).map(node => node.id));
+  };
 
   return (
     <div className="app">
@@ -66,9 +73,10 @@ function Workspace({ store, offline }: { store: ProjectStore; offline: boolean }
         <HandoversView project={project} onOpenArea={id => setDialog({ type: "ownership", id })} />
       ) : (
         <div className="workspace">
-          <CategoryTree project={project} mode={mode} selectedId={category ? category.id : null} onSelect={setSelectedId} dispatch={dispatch} />
+          <CategoryTree project={project} mode={mode} selectedId={category ? category.id : null} onSelect={setSelectedId} dispatch={dispatch}
+            collapsedCategories={collapsedCategories} />
           {mode === "structure" ? (
-            <AreaList project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "area", id })} onSelectCategory={setSelectedId} />
+            <AreaList project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "area", id })} onSelectCategory={selectAndReveal} />
           ) : (
             <ResponsibilitiesBoard project={project} category={category} dispatch={dispatch} onOpenArea={id => setDialog({ type: "ownership", id })} />
           )}

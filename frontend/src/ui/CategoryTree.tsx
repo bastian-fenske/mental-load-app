@@ -6,6 +6,7 @@ import { formatCount } from "../domain/labels";
 import {categoriesOf, Category, collectAreas, isInside, weightOf, weightOfList} from "../domain/tree";
 import type { Action } from "../state/projectReducer";
 import { AddInput, closeMenu, placeFloatingMenu } from "./shared/controls";
+import type { CollapsedCategories } from "./shared/useCollapsedCategories";
 import {Project} from "../domain/project";
 
 /**
@@ -16,33 +17,28 @@ import {Project} from "../domain/project";
 type Mode = "structure" | "responsibilities";
 type DropZone = "into" | "before" | "after";
 
-interface TreeContext {
+interface TreeContext extends CollapsedCategories {
   project: Project;
   mode: Mode;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   dispatch: Dispatch<Action>;
-  collapsed: Set<string>;
-  toggle: (id: string) => void;
-  expand: (id: string) => void;
   /** Id of the category that gets a new sub category, "root" for the top level. */
   adding: string | null;
   setAdding: (id: string | null) => void;
 }
 
-export function CategoryTree({ project, mode, selectedId, onSelect, dispatch }: {
+export function CategoryTree({ project, mode, selectedId, onSelect, dispatch, collapsedCategories }: {
   project: Project;
   mode: Mode;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   dispatch: Dispatch<Action>;
+  collapsedCategories: CollapsedCategories;
 }) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [adding, setAdding] = useState<string | null>(null);
 
-  const toggle = (id: string): void => setCollapsed(prev => withToggled(prev, id));
-  const expand = (id: string): void => setCollapsed(prev => (prev.has(id) ? withToggled(prev, id) : prev));
-  const ctx: TreeContext = { project, mode, selectedId, onSelect, dispatch, collapsed, toggle, expand, adding, setAdding };
+  const ctx: TreeContext = { project, mode, selectedId, onSelect, dispatch, ...collapsedCategories, adding, setAdding };
 
   return (
     <aside className="tree" aria-label="Kategorien">
@@ -75,7 +71,7 @@ function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; pa
   const editable = mode === "structure";
   const [zone, setZone] = useState<DropZone | null>(null);
   const [renaming, setRenaming] = useState(false);
-  const [expanding, expandProps] = useHoverActivate(
+  const [, expandProps] = useHoverActivate(
     drag => isCollapsed && !!drag && (drag.kind === "area" || drag.kind === "category"),
     () => { if (id) expand(id); },
   );
@@ -106,7 +102,7 @@ function CategoryRow({ node, parentId, depth, ctx }: { node: Category | null; pa
     }
   };
 
-  const rowClass = ["tree-row", selectedId === id ? "selected" : "", zone ? `zone-${zone}` : "", expanding ? "expanding" : ""]
+  const rowClass = ["tree-row", selectedId === id ? "selected" : "", zone ? `zone-${zone}` : ""]
     .filter(Boolean).join(" ");
   const name = node ? node.name : "Alle Bereiche";
   const weight = node ? weightOf(node) : weightOfList(project.children);
@@ -208,13 +204,6 @@ function treeDropZone(e: DragEvent<HTMLElement>, drag: DragPayload | null, node:
   if (y < 0.25) return "before";
   if (y > 0.75) return "after";
   return "into";
-}
-
-function withToggled(set: Set<string>, id: string): Set<string> {
-  const next = new Set(set);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  return next;
 }
 
 function confirmDelete(category: Category): boolean {
